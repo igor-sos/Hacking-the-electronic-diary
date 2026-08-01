@@ -8,62 +8,7 @@ from datacenter.models import (
 import random
 
 
-def fix_marks(child_name):
-    try:
-        schoolkid = Schoolkid.objects.get(full_name__contains=child_name)
-    except Schoolkid.DoesNotExist:
-        print(f"Ученик {child_name} не найден")
-        return
-    except Schoolkid.MultipleObjectsReturned:
-        print(f"Найдено несколько учеников с именем {child_name}")
-        return
-
-    bad_marks = [2, 3]
-    good_mark = 5
-    Mark.objects.filter(
-        schoolkid=schoolkid,
-        points__in=bad_marks
-    ).update(points=good_mark)
-
-
-def remove_chastisements(child_name):
-    try:
-        schoolkid = Schoolkid.objects.get(full_name__contains=child_name)
-        chastisements = Chastisement.objects.filter(schoolkid=schoolkid)
-        chastisements.delete()
-    except Schoolkid.DoesNotExist:
-        print(f"Ученик {child_name} не найден")
-        return
-    except Schoolkid.MultipleObjectsReturned:
-        print(f"Найдено несколько учеников с именем {child_name}")
-        return
-
-
-def create_commendation(
-        child_name,
-        subject,
-        year_of_study=6,
-        group_letter="А"
-):
-    try:
-        schoolkid = Schoolkid.objects.get(full_name__contains=child_name)
-        lessons = Lesson.objects.filter(
-            year_of_study=year_of_study,
-            subject__title=subject,
-            group_letter=group_letter
-        ).order_by('-date', '-timeslot')[:5]
-        lesson = random.choice(lessons)
-        if not lesson:
-            print(f"Урок по предмету «{subject}» для {child_name} не найден.")
-            return
-    except Schoolkid.DoesNotExist:
-        print(f"Ученик {child_name} не найден")
-        return
-    except Schoolkid.MultipleObjectsReturned:
-        print(f"Найдено несколько учеников с именем {child_name}")
-        return
-
-    texts_praise = [
+TEXTS_PRAISE = [
         "Молодец!",
         "Отлично!",
         "Хорошо!",
@@ -94,12 +39,61 @@ def create_commendation(
         "Ты растешь над собой!",
         "Ты многое сделал, я это вижу!",
         "Теперь у тебя точно все получится!"
-    ]
+]
 
-    Commendation.objects.create(
-        schoolkid=schoolkid,
-        subject=lesson.subject,
-        teacher=lesson.teacher,
-        created=lesson.date,
-        text=random.choice(texts_praise)
-    )
+
+def get_child(child_name):
+    try:
+        schoolkid = Schoolkid.objects.get(full_name__contains=child_name)
+        return schoolkid
+    except Schoolkid.DoesNotExist:
+        print(f"Ученик {child_name} не найден")
+        return
+    except Schoolkid.MultipleObjectsReturned:
+        print(f"Найдено несколько учеников с именем {child_name}")
+        return
+
+
+def fix_marks(child_name):
+    bad_marks = [2, 3]
+    good_mark = 5
+    Mark.objects.filter(
+        schoolkid=get_child(child_name),
+        points__in=bad_marks
+    ).update(points=good_mark)
+
+
+def remove_chastisements(child_name):
+    chastisements = Chastisement.objects.filter(schoolkid=get_child(child_name))
+    chastisements.delete()
+
+
+def create_commendation(
+        child_name,
+        subject,
+        year_of_study=6,
+        group_letter="А"
+):
+    schoolkid = get_child(child_name)
+    if schoolkid is None:
+        return
+    
+    lessons = Lesson.objects.filter(
+        year_of_study=year_of_study,
+        subject__title=subject,
+        group_letter=group_letter
+    ).order_by('-date', '-timeslot')[:5]
+
+    if not lessons:
+        print(f"Урок по предмету «{subject}» для {child_name} не найден.")
+        return
+    else:
+        lesson = random.choice(lessons)
+        Commendation.objects.create(
+            schoolkid=schoolkid,
+            subject=lesson.subject,
+            teacher=lesson.teacher,
+            created=lesson.date,
+            text=random.choice(TEXTS_PRAISE)
+        )
+
