@@ -78,22 +78,23 @@ def create_commendation(
     if schoolkid is None:
         return
     
-    lessons = Lesson.objects.filter(
-        year_of_study=year_of_study,
-        subject__title=subject,
-        group_letter=group_letter
-    ).order_by('-date', '-timeslot')[:5]
-
+    lessons = list(
+        Lesson.objects.filter(
+            year_of_study=year_of_study,
+            subject__title=subject,
+            group_letter=group_letter
+        ).order_by('-date', '-timeslot')[:5]
+    )
+    
     if not lessons:
         print(f"Урок по предмету «{subject}» для {child_name} не найден.")
         return
-    else:
-        lesson = random.choice(lessons)
-        Commendation.objects.create(
-            schoolkid=schoolkid,
-            subject=lesson.subject,
-            teacher=lesson.teacher,
-            created=lesson.date,
-            text=random.choice(TEXTS_PRAISE)
-        )
-
+    lesson = random.choice(lessons)
+    
+    Commendation.objects.create(
+        schoolkid=schoolkid,
+        subject=lesson.subject,
+        teacher=lesson.teacher,
+        created=lesson.date,
+        text=random.choice(TEXTS_PRAISE)
+    )
